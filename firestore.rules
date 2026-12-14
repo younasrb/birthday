@@ -1,0 +1,420 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net (default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email.lower() in [
+          'younasmengal0@gmail.com',
+          'hanibirthdayteam@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() > 0 &&
+        id.size() <= 128 &&
+        !id.matches('.*[/].*') &&
+        id != '.' &&
+        id != '..';
+    }
+
+    function isValidEmailKey(emailId) {
+      return emailId is string &&
+        emailId.size() >= 5 &&
+        emailId.size() <= 200 &&
+        emailId == emailId.lower() &&
+        emailId.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidSectionsMap(s) {
+      return s is map &&
+        s.keys().hasAll(['cake', 'letter', 'memories', 'funZone', 'giftBox', 'guestbook', 'keepsake']) &&
+        s.keys().hasOnly(['cake', 'letter', 'memories', 'funZone', 'giftBox', 'guestbook', 'keepsake']) &&
+        s.cake is bool &&
+        s.letter is bool &&
+        s.memories is bool &&
+        s.funZone is bool &&
+        s.giftBox is bool &&
+        s.guestbook is bool &&
+        s.keepsake is bool;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'lockBeforeBirthday',
+          'allowBirthdayGirlEarlyAccess',
+          'allowGuestsSiteAccess',
+          'countdownNote',
+          'guestDefaultSections',
+          'darkMode',
+          'floatingWishesVisible',
+          'catGuideVisible',
+          'unlockAllChapters',
+          'birthdayModeActive',
+          'fireworksPulse',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'lockBeforeBirthday',
+          'allowBirthdayGirlEarlyAccess',
+          'allowGuestsSiteAccess',
+          'countdownNote',
+          'guestDefaultSections',
+          'darkMode',
+          'floatingWishesVisible',
+          'catGuideVisible',
+          'unlockAllChapters',
+          'birthdayModeActive',
+          'fireworksPulse',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.lockBeforeBirthday is bool &&
+        data.allowBirthdayGirlEarlyAccess is bool &&
+        data.allowGuestsSiteAccess is bool &&
+        data.countdownNote is string &&
+        data.countdownNote.size() <= 300 &&
+        isValidSectionsMap(data.guestDefaultSections) &&
+        data.darkMode is bool &&
+        data.floatingWishesVisible is bool &&
+        data.catGuideVisible is bool &&
+        data.unlockAllChapters is bool &&
+        data.birthdayModeActive is bool &&
+        data.fireworksPulse is int &&
+        data.fireworksPulse >= 0 &&
+        data.fireworksPulse <= 9999999999999 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidTrackItem(t) {
+      return t is map &&
+        t.keys().hasAll(['id', 'title', 'artist', 'audioUrl', 'artwork', 'durationSec']) &&
+        t.keys().hasOnly(['id', 'title', 'artist', 'audioUrl', 'artwork', 'durationSec']) &&
+        t.id is string &&
+        t.id.size() >= 1 &&
+        t.id.size() <= 100 &&
+        t.title is string &&
+        t.title.size() >= 1 &&
+        t.title.size() <= 120 &&
+        t.artist is string &&
+        t.artist.size() >= 1 &&
+        t.artist.size() <= 120 &&
+        t.audioUrl is string &&
+        t.audioUrl.size() >= 8 &&
+        t.audioUrl.size() <= 600 &&
+        t.audioUrl.matches('^https://.*') &&
+        t.artwork is string &&
+        t.artwork.size() <= 600 &&
+        t.durationSec is int &&
+        t.durationSec >= 0 &&
+        t.durationSec <= 1800;
+    }
+
+    function isValidPlaylistConfig(data) {
+      return data.keys().hasAll([
+          'tracks',
+          'activeTrackId',
+          'playbackCommand',
+          'commandAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'tracks',
+          'activeTrackId',
+          'playbackCommand',
+          'commandAt',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.tracks is list &&
+        data.tracks.size() <= 30 &&
+        (data.tracks.size() == 0 || isValidTrackItem(data.tracks[0])) &&
+        data.activeTrackId is string &&
+        data.activeTrackId.size() <= 100 &&
+        data.playbackCommand is string &&
+        data.playbackCommand in ['play', 'pause', 'none'] &&
+        data.commandAt is int &&
+        data.commandAt >= 0 &&
+        data.commandAt <= 9999999999999 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidRoleInvite(data, emailId) {
+      return data.keys().hasAll([
+          'email',
+          'label',
+          'role',
+          'accessAllowed',
+          'canBypassCountdown',
+          'sections',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'email',
+          'label',
+          'role',
+          'accessAllowed',
+          'canBypassCountdown',
+          'sections',
+          'updatedAt',
+          'updatedBy'
+        ]) &&
+        data.email is string &&
+        data.email == emailId &&
+        data.label is string &&
+        data.label.size() <= 80 &&
+        data.role in ['birthday_girl', 'guest'] &&
+        data.accessAllowed is bool &&
+        data.canBypassCountdown is bool &&
+        isValidSectionsMap(data.sections) &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidUserProfileShape(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'accessAllowed',
+          'canBypassCountdown',
+          'sections',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'accessAllowed',
+          'canBypassCountdown',
+          'sections',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.displayName is string &&
+        data.displayName.size() <= 100 &&
+        data.email is string &&
+        data.email.size() <= 200 &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 500 &&
+        data.role in ['admin', 'birthday_girl', 'guest'] &&
+        data.accessAllowed is bool &&
+        data.canBypassCountdown is bool &&
+        isValidSectionsMap(data.sections);
+    }
+
+    function isAuthorizedSelfUserCreate(data, userId) {
+      let userEmail = request.auth.token.email.lower();
+      let invitePath = /databases/$(database)/documents/roleInvites/$(userEmail);
+      let configPath = /databases/$(database)/documents/siteSettings/config;
+
+      return isValidUserProfileShape(data, userId) &&
+        data.email == userEmail &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time &&
+        (
+          (
+            isBootstrapAdmin() &&
+            data.role == 'admin' &&
+            data.accessAllowed == true &&
+            data.canBypassCountdown == true
+          ) ||
+          (
+            !isBootstrapAdmin() &&
+            exists(invitePath) &&
+            data.role == get(invitePath).data.role &&
+            data.accessAllowed == get(invitePath).data.accessAllowed &&
+            data.canBypassCountdown == get(invitePath).data.canBypassCountdown &&
+            data.sections == get(invitePath).data.sections
+          ) ||
+          (
+            !isBootstrapAdmin() &&
+            !exists(invitePath) &&
+            data.role == 'guest' &&
+            data.canBypassCountdown == false &&
+            (
+              exists(configPath)
+                ? (
+                    data.accessAllowed == get(configPath).data.allowGuestsSiteAccess &&
+                    data.sections == get(configPath).data.guestDefaultSections
+                  )
+                : (data.accessAllowed == false)
+            )
+          )
+        );
+    }
+
+    function isValidSelfUserUpdate(newData, oldData, userId) {
+      return isValidUserProfileShape(newData, userId) &&
+        newData.uid == oldData.uid &&
+        newData.email == oldData.email &&
+        newData.role == oldData.role &&
+        newData.accessAllowed == oldData.accessAllowed &&
+        newData.canBypassCountdown == oldData.canBypassCountdown &&
+        newData.sections == oldData.sections &&
+        newData.createdAt == oldData.createdAt &&
+        newData.updatedAt == request.time;
+    }
+
+    function isValidAdminUserUpdate(newData, oldData, userId) {
+      return isValidUserProfileShape(newData, userId) &&
+        newData.uid == oldData.uid &&
+        newData.email == oldData.email &&
+        newData.createdAt == oldData.createdAt &&
+        newData.updatedAt == request.time &&
+        (!(oldData.email in ['younasmengal0@gmail.com', 'hanibirthdayteam@gmail.com']) || newData.role == 'admin');
+    }
+
+    function isValidPreWish(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'authorName',
+          'relation',
+          'message',
+          'accentIndex',
+          'visibility',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid',
+          'authorName',
+          'relation',
+          'message',
+          'accentIndex',
+          'visibility',
+          'createdAt'
+        ]) &&
+        data.authorUid is string &&
+        data.authorUid == request.auth.uid &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 50 &&
+        data.relation is string &&
+        data.relation.size() <= 40 &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 280 &&
+        data.accentIndex is int &&
+        data.accentIndex >= 0 &&
+        data.accentIndex <= 4 &&
+        data.visibility == 'public' &&
+        data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /siteSettings/{docId} {
+      // Non-PII singleton configs needed for countdown lock screen, live experience controls & curated playlist
+      allow get: if docId in ['config', 'playlist'];
+      allow list: if false;
+      allow create, update: if isAdmin() && (
+        (docId == 'config' && isValidSiteSettings(request.resource.data)) ||
+        (docId == 'playlist' && isValidPlaylistConfig(request.resource.data))
+      );
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      // PII-protected user records: strictly owner or admin
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isAdmin());
+      // No get()/exists() in list rules — bootstrap admin check uses token claims only
+      allow list: if isBootstrapAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isAuthorizedSelfUserCreate(request.resource.data, userId);
+      allow update: if isSignedIn() &&
+        isValidId(userId) && (
+          (isAdmin() && isValidAdminUserUpdate(request.resource.data, resource.data, userId)) ||
+          (request.auth.uid == userId && isValidSelfUserUpdate(request.resource.data, resource.data, userId))
+        );
+      allow delete: if isAdmin() &&
+        isValidId(userId) &&
+        userId != request.auth.uid;
+    }
+
+    match /roleInvites/{emailId} {
+      // PII-protected invites: user may only fetch their own verified email invite
+      allow get: if isSignedIn() &&
+        isValidEmailKey(emailId) &&
+        (request.auth.token.email.lower() == emailId || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isAdmin() &&
+        isValidEmailKey(emailId) &&
+        isValidRoleInvite(request.resource.data, emailId);
+      allow delete: if isAdmin() && isValidEmailKey(emailId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isBootstrapAdmin() &&
+        isValidId(userId) &&
+        request.resource.data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() <= 200 &&
+        request.resource.data.createdAt == request.time;
+      allow delete: if isBootstrapAdmin() &&
+        isValidId(userId) &&
+        userId != request.auth.uid;
+    }
+
+    match /preWishes/{wishId} {
+      // Public non-PII pre-birthday wishes wall on the home countdown screen & guestbook
+      allow get: if isValidId(wishId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isSignedIn() &&
+        isValidId(wishId) &&
+        isValidPreWish(request.resource.data);
+      allow update: if false;
+      allow delete: if isSignedIn() &&
+        isValidId(wishId) &&
+        (isAdmin() || resource.data.authorUid == request.auth.uid);
+    }
+  }
+}

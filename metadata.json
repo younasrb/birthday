@@ -1,0 +1,8 @@
+{
+  "name": "Happy Birthday Hani",
+  "description": "A heartfelt, interactive birthday celebration website for Hani with animated cake candles, letter, memories, chat replay, mini-games, keepsake card, and surprises.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

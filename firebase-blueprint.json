@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global celebration lock, countdown note, and default guest visibility settings controlled by Admin (contains zero PII).",
+      "type": "object",
+      "properties": {
+        "lockBeforeBirthday": {
+          "type": "boolean",
+          "description": "When true, enforces the 15 December countdown lock for non-admin accounts unless explicitly granted early preview."
+        },
+        "allowBirthdayGirlEarlyAccess": {
+          "type": "boolean",
+          "description": "When true, allows the Birthday Girl (Hani) account to preview the site before 15 December."
+        },
+        "allowGuestsSiteAccess": {
+          "type": "boolean",
+          "description": "When true, newly signed-in guest accounts are granted access by default."
+        },
+        "countdownNote": {
+          "type": "string",
+          "description": "Custom message shown on the countdown lock screen."
+        },
+        "guestDefaultSections": {
+          "type": "object",
+          "description": "Default section visibility map assigned to new guest accounts.",
+          "properties": {
+            "cake": { "type": "boolean" },
+            "letter": { "type": "boolean" },
+            "memories": { "type": "boolean" },
+            "funZone": { "type": "boolean" },
+            "giftBox": { "type": "boolean" },
+            "guestbook": { "type": "boolean" },
+            "keepsake": { "type": "boolean" }
+          },
+          "required": ["cake", "letter", "memories", "funZone", "giftBox", "guestbook", "keepsake"]
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Global light/dark theme mode controlled live by Admin for all connected users."
+        },
+        "floatingWishesVisible": {
+          "type": "boolean",
+          "description": "Global visibility toggle for ambient floating background wishes controlled live by Admin."
+        },
+        "catGuideVisible": {
+          "type": "boolean",
+          "description": "Global visibility toggle for the interactive Cat Companion controlled live by Admin."
+        },
+        "unlockAllChapters": {
+          "type": "boolean",
+          "description": "When true, unlocks all celebration chapters for free exploration across all connected users."
+        },
+        "birthdayModeActive": {
+          "type": "boolean",
+          "description": "When true, activates Gold & Rose Birthday Mode with star rain across all connected users."
+        },
+        "fireworksPulse": {
+          "type": "integer",
+          "description": "Monotonic epoch timestamp written by Admin to trigger synchronized live fireworks across all connected devices."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last settings update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who updated the settings."
+        }
+      },
+      "required": [
+        "lockBeforeBirthday",
+        "allowBirthdayGirlEarlyAccess",
+        "allowGuestsSiteAccess",
+        "countdownNote",
+        "guestDefaultSections",
+        "darkMode",
+        "floatingWishesVisible",
+        "catGuideVisible",
+        "unlockAllChapters",
+        "birthdayModeActive",
+        "fireworksPulse",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Individual account record for Admin, Birthday Girl (Hani), or Guest with per-user access and section visibility controls.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "birthday_girl", "guest"]
+        },
+        "accessAllowed": { "type": "boolean" },
+        "canBypassCountdown": { "type": "boolean" },
+        "sections": {
+          "type": "object",
+          "properties": {
+            "cake": { "type": "boolean" },
+            "letter": { "type": "boolean" },
+            "memories": { "type": "boolean" },
+            "funZone": { "type": "boolean" },
+            "giftBox": { "type": "boolean" },
+            "guestbook": { "type": "boolean" },
+            "keepsake": { "type": "boolean" }
+          },
+          "required": ["cake", "letter", "memories", "funZone", "giftBox", "guestbook", "keepsake"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "role",
+        "accessAllowed",
+        "canBypassCountdown",
+        "sections",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoleInvite": {
+      "title": "RoleInvite",
+      "description": "Pre-assigned role and visibility permissions keyed by lowercase email so Admin can configure the Birthday Girl or specific guests before their first sign-in.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "label": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["birthday_girl", "guest"]
+        },
+        "accessAllowed": { "type": "boolean" },
+        "canBypassCountdown": { "type": "boolean" },
+        "sections": {
+          "type": "object",
+          "properties": {
+            "cake": { "type": "boolean" },
+            "letter": { "type": "boolean" },
+            "memories": { "type": "boolean" },
+            "funZone": { "type": "boolean" },
+            "giftBox": { "type": "boolean" },
+            "guestbook": { "type": "boolean" },
+            "keepsake": { "type": "boolean" }
+          },
+          "required": ["cake", "letter", "memories", "funZone", "giftBox", "guestbook", "keepsake"]
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": [
+        "email",
+        "label",
+        "role",
+        "accessAllowed",
+        "canBypassCountdown",
+        "sections",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative record of elevated admin UIDs.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PreWish": {
+      "title": "PreWish",
+      "description": "Public pre-birthday wish written by website visitors on the home countdown screen for Hani (strictly non-PII).",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the visitor who posted the wish."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Display name chosen by the visitor."
+        },
+        "relation": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional relation label such as Friend, Cousin, or Sister."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280,
+          "description": "Heartfelt pre-birthday wish message for Hani."
+        },
+        "accentIndex": {
+          "type": "integer",
+          "description": "Avatar color index between 0 and 4."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Explicit public wall visibility marker enforced by security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the wish was posted."
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "relation",
+        "message",
+        "accentIndex",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "PlaylistConfig": {
+      "title": "PlaylistConfig",
+      "description": "Global Admin-curated birthday music playlist order, active track, and live playback command at /siteSettings/playlist (strictly non-PII).",
+      "type": "object",
+      "properties": {
+        "tracks": {
+          "type": "array",
+          "description": "Ordered list of up to 30 curated tracks; index 0 is the #1 default opening song."
+        },
+        "activeTrackId": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "ID of the currently active track selected by Admin for synchronized playback."
+        },
+        "playbackCommand": {
+          "type": "string",
+          "enum": ["play", "pause", "none"],
+          "description": "Latest live playback state command issued by Admin."
+        },
+        "commandAt": {
+          "type": "integer",
+          "description": "Epoch timestamp of the latest Admin playback command so clients only react to live changes."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last playlist update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who updated the playlist."
+        }
+      },
+      "required": ["tracks", "activeTrackId", "playbackCommand", "commandAt", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{docId}": {
+      "schema": "SiteSettings",
+      "description": "Singleton global site settings documents at /siteSettings/config and /siteSettings/playlist (non-PII)."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private per-user account profile and access/visibility permissions."
+    },
+    "/roleInvites/{emailId}": {
+      "schema": "RoleInvite",
+      "description": "Admin-managed pre-assigned roles and permissions keyed by lowercase email."
+    },
+    "/admins/{userId}": {
+      "schema": "AdminRecord",
+      "description": "Admin directory used for server-side role verification."
+    },
+    "/preWishes/{wishId}": {
+      "schema": "PreWish",
+      "description": "Public pre-birthday wishes posted by visitors on the countdown home screen for Hani (non-PII)."
+    }
+  }
+}
