@@ -1,9 +1,8 @@
 import React from 'react';
-import { RefreshCw, ShieldAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  message: string;
 }
 
 export class ErrorBoundary extends React.Component<
@@ -12,57 +11,27 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let friendly = 'Kuch technical masla aa gaya. Page refresh karke dobara koshish karein.';
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string; operationType?: string };
-      if (parsed?.error) {
-        if (parsed.error.toLowerCase().includes('permission')) {
-          friendly = 'Is action ya data ko dekhne ki permission nahi hai.';
-        } else {
-          friendly = parsed.error;
-        }
-      }
-    } catch {
-      if (error.message) {
-        friendly = error.message;
-      }
-    }
-    return { hasError: true, message: friendly };
-  }
-
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('App ErrorBoundary caught:', error, info.componentStack);
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          className="min-h-screen flex items-center justify-center p-6"
-          style={{ background: 'radial-gradient(850px 620px at 50% 25%, var(--bg2), var(--bg))' }}
-        >
-          <div className="paper-card max-w-md w-full rounded-3xl p-8 text-center">
-            <div
-              className="w-12 h-12 rounded-2xl mx-auto grid place-items-center mb-4"
-              style={{ background: 'var(--surface)', color: 'var(--rose)' }}
-            >
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <h1 className="font-display text-2xl font-semibold">Ek Chhota Sa Masla</h1>
-            <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {this.state.message}
-            </p>
+        <div className="min-h-screen flex items-center justify-center p-6 bg-zinc-50 text-zinc-900">
+          <div className="max-w-sm w-full rounded-2xl border border-zinc-200 bg-white p-8 text-center">
+            <h1 className="font-display text-xl font-semibold">Something went wrong</h1>
+            <p className="mt-2 text-sm text-zinc-500">Please reload the page to try again.</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="btn-primary mt-6 rounded-full px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" />
-              Reload Page
+              <RefreshCw className="w-3.5 h-3.5" />
+              Reload
             </button>
           </div>
         </div>
